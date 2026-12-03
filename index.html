@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Addrita Biswas | Portfolio</title>
+<meta name="description" content="Addrita Biswas, Computer Engineering at Stony Brook University and aspiring product manager. Case studies for Opal, Intellect, Netshield and Notifi.">
+<meta property="og:title" content="Addrita Biswas | Portfolio">
+<meta property="og:description" content="Aspiring product manager with a passion for design. Projects, story and experience.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400..600&family=Work+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#000; --paper:#fff; --muted:#4a4a4a; --s:1; --shift:0px; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--paper); color:var(--ink);
+    font-family:'Work Sans', system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  body { overflow:hidden; }
+
+  /* ---------- scene ---------- */
+  .scene { position:fixed; inset:0; overflow:hidden; }
+  .rig { position:absolute; left:calc(50% - var(--shift)); top:calc(150px * var(--s));
+    width:480px; height:760px; margin-left:-240px; transform-origin:50% 0;
+    transform:scale(var(--s)); transition:left .5s cubic-bezier(.2,.8,.2,1); }
+  .anchor { position:absolute; left:235px; top:70px; width:1px; height:1px; pointer-events:none; }
+  .swing { position:absolute; inset:0; transform-origin:235px 70px; transform:rotate(0deg); will-change:transform; backface-visibility:hidden; }
+  .swing.open { transform:rotate(-3deg); }
+
+  .back { position:absolute; inset:0; background:#000; border-radius:36px;
+    transform:translate(0,0) rotate(0deg); opacity:0; will-change:transform,opacity; }
+  .swing.open .back { transform:translate(74px,-6px) rotate(2.2deg); opacity:1; }
+  .card { position:absolute; inset:0; background:#fff; border:5px solid #000; border-radius:36px;
+    cursor:pointer; }
+
+  .hole { position:absolute; left:205px; top:40px; width:60px; height:60px; border:5px solid #000;
+    border-radius:50%; background:#fff; }
+  .string { position:absolute; left:0; top:0; width:480px; height:760px; overflow:visible; pointer-events:none; }
+
+  .photo { position:absolute; left:293px; top:80px; width:158px; height:158px; border:5px solid #000;
+    border-radius:20px; overflow:hidden; background:#fff; }
+  .photo .face { position:absolute; inset:6%; display:block; width:88%; height:88%; object-fit:contain; }
+  .photo .face-closed { opacity:0; }
+  .photo:hover .face-closed { opacity:1; }
+
+  .nav { position:absolute; left:46px; top:294px; display:flex; gap:10px; }
+  .nav button { position:relative; width:64px; height:64px; padding:0; border:0; background:none;
+    cursor:pointer; display:grid; place-items:center; border-radius:14px;
+    transition:transform .18s ease; }
+  .nav button:hover, .nav button:focus-visible { transform:translateY(-4px) rotate(-3deg); }
+  .nav button:focus-visible { outline:3px solid #000; outline-offset:2px; }
+  .nav svg { width:52px; height:52px; fill:none; stroke:#000; stroke-width:2.6;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .tip { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translate(-50%,5px) rotate(3deg);
+    transform-origin:50% 100%;
+    background:#000; color:#fff; font:600 13px/1 'Work Sans',sans-serif; padding:6px 10px;
+    border-radius:8px; white-space:nowrap; opacity:0; pointer-events:none;
+    transition:opacity .16s ease, transform .16s ease; }
+  .tip::after { content:""; position:absolute; top:100%; left:50%; margin-left:-5px;
+    border:5px solid transparent; border-top-color:#000; }
+  .nav button:hover .tip, .nav button:focus-visible .tip { opacity:1; transform:translate(-50%,0) rotate(3deg); }
+
+  /* info: name, where I study, barcode and code as one group */
+  .info { position:absolute; left:56px; top:388px; display:flex; flex-direction:column; align-items:flex-start; }
+  .info .name { margin:0 0 0 1px; font-weight:600; font-size:56px; line-height:.98; letter-spacing:-.015em; }
+  .info .role { margin:11px 0 0 1px; width:264px; font-family:'Inter', system-ui, sans-serif; font-weight:400; font-size:19px; line-height:1.15; }
+  .info .barcode { display:block; margin:21px 0 0 0; width:219px; height:108px; }
+  .info .code { margin:13px 0 0 2px; font:500 19px/1 'IBM Plex Mono', monospace; letter-spacing:.07em; }
+
+
+  /* ---------- panel ---------- */
+  .panel { position:fixed; top:0; right:0; bottom:0; width:min(540px,100%); background:#fff;
+    border-left:5px solid #000; padding:44px 44px 56px; overflow-y:auto; z-index:10;
+    transform:translateX(102%); transition:transform .5s cubic-bezier(.2,.8,.2,1); visibility:hidden; }
+  body.panel-open .panel { transform:none; visibility:visible; }
+  .panel .close { position:absolute; top:26px; right:26px; width:48px; height:48px; border:3px solid #000;
+    border-radius:14px; background:#fff; cursor:pointer; display:grid; place-items:center; padding:0; }
+  .panel .close:hover { background:#000; }
+  .panel .close:hover svg { stroke:#fff; }
+  .panel .close:focus-visible { outline:3px solid #000; outline-offset:3px; }
+  .panel .close svg { width:22px; height:22px; stroke:#000; stroke-width:3; stroke-linecap:round; fill:none; }
+  .panel h2 { margin:6px 0 6px; font-size:44px; font-weight:600; letter-spacing:-.015em; line-height:1; }
+  .panel .eyebrow { font:500 13px 'IBM Plex Mono',monospace; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 22px; }
+  section[data-sec] { display:none; }
+  section[data-sec].on { display:block; animation:rise .45s ease both; }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .panel p { font-size:18px; line-height:1.55; margin:0 0 16px; }
+  .item { border-top:3px solid #000; padding:18px 0 20px; }
+  .item h3 { margin:0 0 6px; font-size:25px; font-weight:700; letter-spacing:-.01em; }
+  .item p { margin:0 0 12px; font-size:17px; }
+  .meta { font:500 13px 'IBM Plex Mono',monospace; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; }
+  .tags span { font:500 12.5px 'IBM Plex Mono',monospace; border:2px solid #000; border-radius:99px; padding:4px 11px; }
+  .btn { display:inline-block; font-weight:700; font-size:17px; color:#000; text-decoration:none;
+    border:3px solid #000; border-radius:14px; padding:13px 22px; background:#fff; box-shadow:5px 5px 0 #000;
+    transition:transform .15s, box-shadow .15s; }
+  .btn:hover { transform:translate(2px,2px); box-shadow:3px 3px 0 #000; }
+  .btn:focus-visible { outline:3px solid #000; outline-offset:4px; }
+
+  /* ---------- project cards ---------- */
+  .pcards { display:grid; gap:22px; margin-top:26px; }
+  .pcard { border:3px solid #000; border-radius:20px; overflow:hidden; background:#fff; transition:box-shadow .25s ease; }
+  .pcard:hover { box-shadow:0 10px 26px rgba(0,0,0,.14); }
+  .thumb { position:relative; box-sizing:content-box; aspect-ratio:2/1; border-bottom:3px solid #000; background:
+      repeating-linear-gradient(135deg, #fff 0 9px, #f1f1f1 9px 11px); display:grid; place-items:center; overflow:hidden; }
+  .thumb[data-shots] { background:#fff; }
+  .thumb.fit169 { aspect-ratio:1366/768; }
+  .thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; image-rendering:auto; display:block; }
+  .thumb .win { position:absolute; left:12px; top:10px; display:flex; gap:6px; z-index:2; background:#fff; border:2px solid #000;
+    border-radius:99px; padding:5px 8px; margin:0; font:inherit; }
+  .thumb .win i { width:9px; height:9px; border:2px solid #000; border-radius:50%; background:#fff; display:block; transition:background .15s; }
+  .thumb .win i.on { background:#000; }
+  .thumb button.win { cursor:pointer; }
+  .thumb button.win:hover { background:#f1f1f1; }
+  .thumb button.win:focus-visible { outline:3px solid #000; outline-offset:3px; }
+  .thumb .shot { opacity:0; }
+  .thumb .shot.prev { opacity:1; z-index:0; }
+  .thumb .shot.on { opacity:1; z-index:1; animation:shotin .25s ease both; }
+  @keyframes shotin { from { opacity:0; } to { opacity:1; } }
+  .thumb .ph { font-weight:600; font-size:34px; letter-spacing:-.015em; background:#fff; border:3px solid #000;
+    border-radius:14px; padding:8px 20px; }
+  .pbody { padding:18px 20px 20px; }
+  .pbody h3 { margin:0 0 4px; font-size:25px; font-weight:600; letter-spacing:-.015em; line-height:1.1; }
+  .pbody .meta { margin:0 0 10px; font:400 14px 'Inter', system-ui, sans-serif; letter-spacing:0; }
+  .pbody p { margin:0 0 14px; font-size:16.5px; line-height:1.5; font-family:Arial, Helvetica, sans-serif; }
+  .pbody p.meta { font:400 14px/1.4 'Inter', system-ui, sans-serif; margin:0 0 10px; }
+  .pbody .tags { margin-bottom:16px; }
+  .pbody .tags span { font:600 13.5px 'Work Sans', system-ui, sans-serif; letter-spacing:0; }
+  .plinks { display:flex; flex-wrap:wrap; gap:8px; }
+  .pbtn { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; color:#fff; background:#000;
+    text-decoration:none; border:2px solid #000; border-radius:11px; padding:6px 12px; transition:background .15s, color .15s; }
+  .pbtn svg { width:15px; height:15px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .pbtn:hover { background:#fff; color:#000; } .pbtn:hover svg { stroke:#000; }
+  .pbtn:focus-visible { outline:3px solid #000; outline-offset:3px; }
+
+
+  /* ---------- about: story timeline ---------- */
+  .story h2 { font-size:42px; }
+  .story .lead { font-family:'Inter', system-ui, sans-serif; font-size:15px; line-height:1.55; margin:10px 0 0; }
+  .tl-head { display:flex; align-items:center; gap:12px; margin:34px 0 22px; }
+  .tl-head svg { width:34px; height:34px; fill:none; stroke:#000; stroke-width:calc(2.6 * 52 / 48 * var(--s, 1) * 24 / 34); stroke-linecap:round; stroke-linejoin:round; }
+  .tl-head h3 { margin:0; font-size:24px; font-weight:600; letter-spacing:-.015em; line-height:1; }
+  .tl { list-style:none; margin:0; padding:0; }
+  .tl-item { position:relative; display:grid; grid-template-columns:46px minmax(0,1fr); column-gap:18px; padding-bottom:30px; }
+  .tl-item::before { content:''; position:absolute; left:21.5px; top:46px; bottom:0; width:3px; background:#000; }
+  .tl-item:last-child { padding-bottom:0; }
+  .tl-item:last-child::before { display:none; }
+  .tl-node { width:46px; height:46px; box-sizing:border-box; border:3px solid #000; border-radius:50%; background:#fff;
+    display:grid; place-items:center; position:relative; z-index:1; }
+  .tl-node svg { width:22px; height:22px; fill:none; stroke:#000; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .tl-body { padding-top:2px; }
+  .tl-body h4 { margin:0 0 6px; font-size:19px; font-weight:600; letter-spacing:-.015em; line-height:1.2; }
+  .tl-body p { margin:0; font-family:'Inter', system-ui, sans-serif; font-size:14px; line-height:1.55; }
+
+  .panel h2 + .list-head { margin-top:24px; }
+  .list-head { display:flex; align-items:center; gap:12px; margin:44px 0 10px; }
+  .list-head svg { width:30px; height:30px; fill:none; stroke:#000; stroke-width:calc(2.6 * 52 / 48 * var(--s, 1) * 24 / 30); stroke-linecap:round; stroke-linejoin:round; }
+  .list-head h3 { margin:0; font-size:24px; font-weight:600; letter-spacing:-.015em; line-height:1; }
+  .rows { list-style:none; margin:0; padding:0; font-family:'Inter', system-ui, sans-serif; }
+  .row { display:grid; grid-template-columns:46px minmax(0,1fr) auto; align-items:center; column-gap:16px; padding:14px 0; border-top:1px solid #ececec; }
+  .row:first-child { border-top:0; }
+  .logo { width:46px; height:46px; box-sizing:border-box; border:1px solid #ececec; border-radius:11px; overflow:hidden; background:#fff; display:block; }
+  .logo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .row .what { font-size:14px; line-height:1.4; }
+  .row .what b { font-weight:600; }
+  .row .what span { color:#6b6b6b; }
+  .row .when { font-size:12px; color:#6b6b6b; white-space:nowrap; }
+
+
+  /* about: wide panel, edits appear in the empty right column on hover */
+  body[data-sec="about"] .panel { width:min(900px,66vw); }
+  .panel { transition:transform .5s cubic-bezier(.2,.8,.2,1), width .4s cubic-bezier(.2,.8,.2,1); }
+  .story-grid { display:grid; grid-template-columns:minmax(0,1fr) 360px; column-gap:36px; }
+  .story-main { min-width:0; }
+  .tl-item.hasedits { outline:0; cursor:default; }
+  .tl-item.hasedits h4 span { text-decoration:underline dotted 1.5px; text-underline-offset:4px; }
+  .edit-stage { position:sticky; top:104px; height:520px; align-self:start; pointer-events:none; }
+  .edit-stack { position:absolute; inset:0; }
+  .edit-stack .e { position:absolute; width:210px; height:210px; border-radius:12px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,.18);
+    opacity:0; transform:translateY(16px) rotate(var(--r)); transition:opacity .3s ease, transform .45s cubic-bezier(.2,.9,.3,1.1); }
+  .edit-stack .e img { width:100%; height:100%; object-fit:cover; display:block; }
+  .edit-stack .e2 { left:0; top:0; --r:-2.5deg; }
+  .edit-stack .e3 { left:140px; top:190px; --r:2deg; transition-delay:.07s; }
+  .edit-stack .e6 { left:0; top:0; --r:-2deg; }
+  .edit-stack .e7 { left:140px; top:190px; --r:2.5deg; transition-delay:.07s; }
+  .st-code .cap { left:140px; top:420px; }
+  .edit-stack .e4 { left:0; top:0; width:360px; height:auto; --r:1.5deg; }
+  .edit-stack .e4 img { height:auto; }
+  .edit-stack .e5 { left:150px; top:250px; width:190px; height:auto; --r:-2deg; transition-delay:.08s; }
+  .edit-stack .e5 img { height:auto; }
+  .st-kpop .cap { left:140px; top:420px; }
+  .st-news .cap { left:60px; top:520px; }
+  .edit-stack .cap { position:absolute; background:#fff; border:2px solid #000; border-radius:99px; padding:5px 12px;
+    font:500 12.5px 'Inter', system-ui, sans-serif; white-space:nowrap; opacity:0; transform:rotate(-1.5deg); transition:opacity .3s ease .18s; }
+  .edit-stage.show-kpop .st-kpop .e, .edit-stage.show-news .st-news .e, .edit-stage.show-code .st-code .e { opacity:1; transform:rotate(var(--r)); }
+  .edit-stage.show-kpop .st-kpop .cap, .edit-stage.show-news .st-news .cap, .edit-stage.show-code .st-code .cap { opacity:1; }
+  .edits-m { display:none; }
+  .links a { display:block; color:#000; font-weight:600; font-size:21px; padding:14px 0; border-top:3px solid #000;
+    text-decoration:none; }
+  .links a:last-child { border-bottom:3px solid #000; }
+  .links a:hover { padding-left:10px; }
+  .links a:focus-visible { outline:3px solid #000; outline-offset:2px; }
+  .links small { display:block; font:600 12.5px/1.2 'Work Sans',sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#6b6b6b; margin-bottom:6px; }
+
+
+  /* ---------- case studies ---------- */
+  body[data-sec^="cs-"] .panel { width:min(860px,64vw); }
+  .p-intro { font:400 15px/1.55 'Inter', system-ui, sans-serif !important; margin-top:10px !important; }
+  .pbtn.ghost { background:#fff; color:#000; }
+  .pbtn.ghost svg { stroke:#000; }
+  .pbtn.ghost:hover { background:#000; color:#fff; } .pbtn.ghost:hover svg { stroke:#fff; }
+  button.pbtn { font-family:inherit; cursor:pointer; }
+  .cs { max-width:680px; }
+  .cs-back { display:inline-flex; align-items:center; gap:6px; color:#000; text-decoration:none; font:600 14px 'Work Sans',sans-serif; margin:4px 0 18px; }
+  .cs-back svg { width:16px; height:16px; fill:none; stroke:#000; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
+  .cs-back:hover svg { transform:translateX(-3px); }
+  .cs-back:focus-visible { outline:3px solid #000; outline-offset:3px; }
+  .cs h2 { font-size:40px; }
+  .cs .cs-sub { font:400 16px/1.5 'Inter', system-ui, sans-serif; margin:10px 0 22px; }
+  .cs-facts { position:relative; display:flex; flex-wrap:wrap; gap:14px 34px; margin:0 0 26px; padding:16px 0; }
+  .cs-facts::before, .cs-facts::after { content:''; position:absolute; left:0; right:0; height:2.5px; border-radius:99px; background:#000; }
+  .cs-facts::before { top:0; } .cs-facts::after { bottom:0; }
+  .cs-facts > div { flex:0 0 auto; max-width:220px; }
+  .cs-facts > div:last-child { flex:1 1 150px; max-width:none; }
+  .cs-facts dt { font:600 12.5px/1.2 'Work Sans',sans-serif; text-transform:uppercase; letter-spacing:.06em; margin-bottom:3px; }
+  .cs-facts dd { margin:0; font:400 13px/1.3 'Inter', system-ui, sans-serif; }
+  .cs-fig { margin:0 0 26px; border:3px solid #000; border-radius:18px; overflow:hidden; }
+  .cs-fig img { display:block; width:100%; height:auto; }
+  .cs h3 { font-size:22px; font-weight:600; letter-spacing:-.015em; line-height:1.25; margin:36px 0 8px; }
+  .cs p { font:400 14px/1.6 'Inter', system-ui, sans-serif; margin:0 0 12px; }
+  .cs-stats { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:20px 0 6px; }
+  .cs-stats div { border:3px solid #000; border-radius:16px; padding:14px 16px; }
+  .cs-stats b { display:block; font-size:26px; font-weight:600; letter-spacing:-.02em; line-height:1.1; }
+  .cs-stats span { font:400 12.5px/1.4 'Inter', system-ui, sans-serif; color:#4a4a4a; }
+  .cs-dec { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0 26px; }
+  .cs-dec > div { border:3px solid #000; border-radius:16px; padding:14px 16px; }
+  .cs-dec h4 { margin:0 0 5px; font-size:16px; font-weight:600; letter-spacing:-.01em; }
+  .cs-dec p { margin:0; font-size:13px; line-height:1.55; }
+  .cs .plinks { margin-top:24px; }
+
+  /* experience extras */
+  .row .what small { display:block; margin-top:3px; font-size:12.5px; line-height:1.45; color:#6b6b6b; }
+  .logo.mono { background:#000; color:#fff; display:grid; place-items:center; font:700 13px 'Work Sans',sans-serif; letter-spacing:.02em; }
+
+  /* contact */
+  .c-intro { font:400 15px/1.55 'Inter', system-ui, sans-serif !important; margin-top:10px !important; }
+  .r-actions { margin:6px 0 22px; }
+  .r-doc { border:3px solid #000; border-radius:18px; padding:24px 24px 18px; font-family:'Inter', system-ui, sans-serif; font-size:13.5px; line-height:1.5; }
+  .r-doc header h3 { margin:0; font:600 26px 'Work Sans',sans-serif; letter-spacing:-.015em; }
+  .r-doc header p { margin:4px 0 0; font-size:13px; color:#4a4a4a; }
+  .r-doc h4 { margin:18px 0 6px; padding-bottom:4px; border-bottom:2px solid #000; font:600 13px 'Work Sans',sans-serif; text-transform:uppercase; letter-spacing:.07em; }
+  .r-item { display:flex; justify-content:space-between; gap:12px; margin:6px 0 0; }
+  .r-item span { color:#6b6b6b; white-space:nowrap; font-size:12.5px; }
+  .r-doc ul { margin:3px 0 0; padding-left:18px; }
+  .r-doc .r-note, .panel .r-doc p.r-note { margin:4px 0 0; font-size:13.5px; line-height:1.6; }
+
+
+  /* ---------- design pass ---------- */
+  /* section tabs inside the panel */
+  .ptabs { display:flex; flex-wrap:wrap; gap:6px 20px; margin:6px 70px 30px 0; font:600 14px/1 'Work Sans',sans-serif; }
+  .ptabs a { color:#6b6b6b; text-decoration:none; padding:4px 0 7px; position:relative; }
+  .ptabs a:hover { color:#000; }
+  .ptabs a[aria-current="page"] { color:#000; }
+  .ptabs a[aria-current="page"]::after { content:''; position:absolute; left:0; right:0; bottom:0; height:2.5px; border-radius:99px; background:#000; }
+  .ptabs a:focus-visible { outline:3px solid #000; outline-offset:3px; border-radius:4px; }
+
+  /* next links */
+  .nextsec { display:flex; align-items:center; gap:8px; margin-top:44px; padding:18px 0 4px; color:#000; text-decoration:none;
+    font:600 12.5px/1 'Work Sans',sans-serif; text-transform:uppercase; letter-spacing:.06em; position:relative; }
+  .nextsec::before { content:''; position:absolute; left:0; right:0; top:0; height:2.5px; border-radius:99px; background:#000; }
+  .nextsec small { font:600 12.5px 'Work Sans',sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#6b6b6b; margin-right:4px; }
+  .nextsec svg { width:15px; height:15px; fill:none; stroke:#000; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; transition:transform .18s; }
+  .nextsec:hover svg { transform:translateX(5px); }
+  .nextsec:focus-visible { outline:3px solid #000; outline-offset:4px; border-radius:6px; }
+
+  /* one heading scale */
+  .panel h2, .story h2, .cs h2 { font-size:40px; }
+  .tl-head h3, .list-head h3, .cs h3 { font-size:22px; }
+  /* hand-drawn underline under page titles */
+  .panel section > h2 { position:relative; padding-bottom:14px; }
+  .panel section > h2::after { content:''; position:absolute; left:2px; bottom:0; width:118px; height:12px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 118 12'%3E%3Cpath d='M2 7.5c14-5 26-5.5 38-2.5s22 4.5 36 .5 26-4.5 40-1' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; }
+
+  /* projects: wide panel, Opal featured, others compact */
+  body[data-sec="projects"] .panel { width:min(860px,64vw); }
+  .pcards { grid-template-columns:1fr; }
+  .feat-top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .feat-pill { font:600 12.5px/1 'Work Sans',sans-serif; background:#000; color:#fff; padding:6px 10px; border-radius:99px; }
+  .feat-stat { font:600 13px/1 'Work Sans',sans-serif; border:2px solid #000; padding:5px 10px; border-radius:99px; }
+  .pcard.feat .pbody h3 { font-size:30px; }
+  .pcard.feat .thumb[data-shots] { aspect-ratio:2/1; }
+  .pcard.feat .thumb[data-shots] img { max-height:80%; }
+  .pcard.compact { display:grid; grid-template-columns:minmax(0,42%) minmax(0,1fr); }
+  .pcard.compact .thumb { border-bottom:0; border-right:3px solid #000; aspect-ratio:auto; min-height:100%; }
+  .pcard.compact .pbody p { font-size:15px; }
+  .pcard.compact .pbody h3 { font-size:22px; }
+
+  /* screenshots sit on the same gray matte */
+  .thumb[data-shots] { background:#f2f2f0; aspect-ratio:16/10; }
+  .thumb[data-shots] img { inset:auto; top:50%; left:50%; width:auto; height:auto; max-width:86%; max-height:78%;
+    transform:translate(-50%,-44%); border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.14); object-fit:contain; }
+
+  /* secondary boxes: gray fill, no heavy border */
+  .cs-dec > div, .cs-stats div { border:0; background:#f2f2f0; }
+
+  /* focus */
+  .panel a:focus-visible, .panel button:focus-visible { outline:3px solid #000; outline-offset:3px; }
+
+  @media (max-width:760px) {
+    .panel { top:auto; left:0; right:0; bottom:0; width:100%; height:64vh; border-left:0; border-top:5px solid #000;
+      border-radius:28px 28px 0 0; padding:36px 26px 48px; transform:translateY(102%); }
+    body.panel-open .panel { transform:none; }
+    .panel h2 { font-size:36px; }
+    .story h2 { font-size:34px; }
+    .story-grid { display:block; }
+    .edit-stage { display:none; }
+    .edits-m { display:none; margin-top:12px; gap:8px; flex-wrap:wrap; align-items:center; }
+    .tl-item.tap .edits-m { display:flex; }
+    .edits-m img.wide { width:100%; aspect-ratio:auto; }
+    .edits-m img.cov { width:50%; aspect-ratio:auto; }
+    .edits-m img { width:calc((100% - 16px) / 3); aspect-ratio:1; object-fit:cover; border-radius:10px; display:block; }
+    .edits-m .cap { width:100%; font:500 12.5px 'Inter', system-ui, sans-serif; color:#6b6b6b; }
+    body[data-sec="about"] .panel, body[data-sec^="cs-"] .panel { width:100%; }
+    .cs-dec, .cs-stats { grid-template-columns:1fr; }
+    body[data-sec="projects"] .panel { width:100%; }
+    .pcard.compact { display:block; }
+    .pcard.compact .thumb { border-right:0; border-bottom:3px solid #000; aspect-ratio:16/10; min-height:0; }
+    .panel h2, .story h2, .cs h2 { font-size:34px; }
+    .ptabs { margin-bottom:22px; gap:6px 13px; font-size:13px; margin-right:58px; }
+    .cs-facts > div, .cs-facts > div:last-child { flex:1 1 40%; max-width:none; }
+    .r-item { flex-direction:column; gap:0; }
+    .row { grid-template-columns:46px minmax(0,1fr); }
+    .row .when { grid-column:2; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    * { transition-duration:.01ms !important; animation-duration:.01ms !important; }
+  }
+  @media (max-width:1100px) {
+    .story-grid { display:block; }
+    .edit-stage { display:none; }
+    .edits-m { margin-top:12px; gap:8px; flex-wrap:wrap; align-items:center; }
+    .tl-item.tap .edits-m { display:flex; }
+    .edits-m img { width:calc((100% - 16px) / 3); aspect-ratio:1; object-fit:cover; border-radius:10px; display:block; }
+    .edits-m img.wide { width:100%; aspect-ratio:auto; }
+    .edits-m img.cov { width:50%; aspect-ratio:auto; }
+    .edits-m .cap { width:100%; font:500 12.5px 'Inter', system-ui, sans-serif; color:#6b6b6b; }
+  }
+  @media (min-width:761px) and (max-width:1100px) {
+    body[data-sec="about"] .panel { width:min(560px,70vw); }
+    .tl-item.hasedits:hover .edits-m { display:flex; }
+  }
+</style>
+</head>
+<body>
+
+<main class="scene">
+  <div class="rig" id="rig">
+    <div class="anchor" id="anchor"></div>
+    <div class="swing" id="swing">
+      <div class="back" aria-hidden="true"></div>
+
+      <div class="card" id="card">
+        <div class="hole" aria-hidden="true"></div>
+
+        <div class="photo"><img class="face face-open" src="face-open.png" alt="Illustration of Addrita: black hair with cat ears, round glasses, a small smile"><img class="face face-closed" src="face-closed.png" alt="" aria-hidden="true"></div>
+
+        <nav class="nav" aria-label="Portfolio sections">
+          <button type="button" data-open="projects" aria-label="Go to the Projects page" aria-expanded="false">
+            <span class="tip">Projects</span>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14 V37 a3 3 0 0 0 3 3 H40 a3 3 0 0 0 3 -3 V19 a3 3 0 0 0 -3 -3 H22 L18 10 H8 a3 3 0 0 0 -3 3 Z"/><path d="M5 22 H43"/></svg>
+          </button>
+          <button type="button" data-open="about" aria-label="Go to the About me page" aria-expanded="false">
+            <span class="tip">About me</span>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="17.5" cy="20" r="1.6" fill="#000"/><circle cx="30.5" cy="20" r="1.6" fill="#000"/><path d="M15 28 Q24 37 33 28"/></svg>
+          </button>
+          <button type="button" data-open="experience" aria-label="Go to the Experience page" aria-expanded="false">
+            <span class="tip">Experience</span>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="14" width="38" height="26" rx="4"/><path d="M17 14 V10 a2 2 0 0 1 2 -2 H29 a2 2 0 0 1 2 2 V14"/><path d="M5 25 H43"/><path d="M21 25 v4 h6 v-4"/></svg>
+          </button>
+          <button type="button" data-open="contact" aria-label="Go to the Contact page" aria-expanded="false">
+            <span class="tip">Contact</span>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="9" width="40" height="30" rx="4"/><path d="M5 12 L24 28 L43 12"/></svg>
+          </button>
+        </nav>
+
+        <section class="info" aria-label="Info">
+          <h1 class="name">Addrita<br>Biswas</h1>
+          <p class="role">Computer Engineering at Stony Brook University</p>
+          <svg class="barcode" id="barcode" viewBox="0 0 244 120" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="code" aria-hidden="true">AB2029SBU</div>
+        </section>
+      </div>
+
+      <svg class="string" viewBox="0 0 480 760" aria-hidden="true">
+        <path d="M236 70 C205 22 176 -42 214 -92 C252 -128 322 -108 320 -58 C318 -18 276 22 238 72"
+              fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+</main>
+
+
+<aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" tabindex="-1">
+  <button type="button" class="close" id="close" aria-label="Close panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4 L20 20 M20 4 L4 20"/></svg>
+  </button>
+  <nav class="ptabs" aria-label="Sections"><a href="#projects" data-tab="projects">Projects</a><a href="#about" data-tab="about">About me</a><a href="#experience" data-tab="experience">Experience</a><a href="#contact" data-tab="contact">Contact</a></nav>
+
+  <section data-sec="projects">
+    <h2 id="panel-title">Projects</h2>
+    <p class="p-intro">Each of these started with a problem someone I know actually had. Open a case study to see how I scoped it, what I decided, and what changed once people used it.</p>
+    <div class="pcards">
+      <article class="pcard feat">
+        <div class="thumb" data-shots>
+          <button type="button" class="win" aria-label="Show next screenshot"><i class="on"></i><i></i></button>
+          <img class="shot on" src="opal-landing.jpg" alt="Opal landing screen">
+          <img class="shot" src="opal-dashboard.jpg" alt="Opal dashboard screen" loading="lazy">
+        </div>
+        <div class="pbody">
+          <h3>Opal</h3>
+          <p class="meta">Summer 2026</p>
+          <p>A full-stack internship deadline tracker that sends real desktop push notifications before deadlines and suggests internships matched to your major. Live with 40+ users.</p>
+          <div class="tags"><span>JavaScript</span><span>Firebase</span><span>Firestore</span><span>Node.js</span><span>GitHub Actions</span><span>Vercel</span></div>
+          <div class="plinks">
+            <a class="pbtn ghost" href="#cs-opal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>Case study</a>
+            <a class="pbtn" href="https://opal-devrita.vercel.app/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Website</a>
+          </div>
+        </div>
+      </article>
+      <article class="pcard compact">
+        <div class="thumb" data-shots>
+          <button type="button" class="win" aria-label="Show next screenshot"><i class="on"></i><i></i><i></i></button>
+          <img class="shot on" src="intellect-discussion.jpg" alt="Intellect landing page with discussion boards by subject">
+          <img class="shot" src="intellect-home.jpg" alt="Intellect mission statement page" loading="lazy">
+          <img class="shot" src="intellect-login.jpg" alt="Intellect login and register form" loading="lazy">
+        </div>
+        <div class="pbody">
+          <h3>Intellect</h3>
+          <p class="meta">Congressional App Challenge</p>
+          <p>A college roadmap for high school students: a checklist for every grade, a resource hub and a profile to save opportunities. Won the Congressional App Challenge.</p>
+          <div class="tags"><span>React</span><span>Vite</span><span>Education</span></div>
+          <div class="plinks">
+            <a class="pbtn ghost" href="#cs-intellect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>Case study</a>
+            <a class="pbtn" href="https://github.com/addritab/Intellect" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a>
+          </div>
+        </div>
+      </article>
+      <article class="pcard compact">
+        <div class="thumb" data-shots>
+          <button type="button" class="win" aria-label="Show next screenshot"><i class="on"></i><i></i></button>
+          <img class="shot on" src="netshield-home.jpg" alt="Netshield landing page">
+          <img class="shot" src="netshield-scams.jpg" alt="Netshield internet scams page" loading="lazy">
+        </div>
+        <div class="pbody">
+          <h3>Netshield</h3>
+          <p class="meta">Kode With Klossy</p>
+          <p>A beginner-friendly cybersecurity website that teaches the public how to spot scams and build stronger passwords. I handled design and part of the front end.</p>
+          <div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Design</span></div>
+          <div class="plinks">
+            <a class="pbtn ghost" href="#cs-netshield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>Case study</a>
+            <a class="pbtn" href="https://github.com/addritab/Netshield" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a>
+          </div>
+        </div>
+      </article>
+      <article class="pcard compact">
+        <div class="thumb" data-shots>
+          <button type="button" class="win" aria-label="Show next screenshot"><i class="on"></i><i></i><i></i></button>
+          <img class="shot on" src="notifi-checklist.jpg" alt="Notifi checklist screen">
+          <img class="shot" src="notifi-lofi.jpg" alt="Notifi lofi player screen" loading="lazy">
+          <img class="shot" src="notifi-pomodoro.jpg" alt="Notifi Pomodoro timer screen" loading="lazy">
+        </div>
+        <div class="pbody">
+          <h3>Notifi</h3>
+          <p class="meta">Google Code Next</p>
+          <p>An ultra-minimal focus tracker with a checklist, a lofi player and a Pomodoro timer, kept spare on purpose so the day stays on track. I handled design and part of the front end.</p>
+          <div class="tags"><span>TypeScript</span><span>HTML</span><span>CSS</span><span>Design</span></div>
+          <div class="plinks">
+            <a class="pbtn ghost" href="#cs-notifi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>Case study</a>
+            <a class="pbtn" href="https://github.com/addritab/Notifi" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <a class="nextsec" href="#about"><small>Next</small>About me<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+
+  <section data-sec="about" class="story">
+    <h2>About me</h2>
+    <div class="story-grid">
+      <div class="story-main">
+    <p class="lead">I'm Addrita, a Computer Engineering sophomore at Stony Brook University, graduating in May 2029. I'm aspiring to be a product manager with a passion for design, UI and UX. Outside of school work, I'm a writer, a graphic designer since my kpop era, and a huge gamer.</p>
+    <div class="tl-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5V5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5zM5 19.5A2.5 2.5 0 0 0 7.5 22H19v-5"/><path d="M9 7.5h6"/></svg><h3>My Story</h3></div>
+    <ol class="tl">
+      <li class="tl-item hasedits" data-st="kpop" tabindex="0" aria-describedby="edits-note"><span class="tl-node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><div class="tl-body"><h4><span>Age 9: Kpop edits</span></h4><p>I discovered the app Superimpose X on my old iPhone 6, and I was a huge KPOP fan at the time. As part of a community of creators called Amino, I learned how to do something called “Photo Editing” and embraced different styles of edits, which eventually built into my interest and skills in graphic design.</p><div class="edits-m" aria-hidden="true"><img src="edit-2.jpg" alt=""><img src="edit-3.jpg" alt=""><span class="cap">yes, I know I was cringe</span></div></div></li>
+      <li class="tl-item hasedits" data-st="news" tabindex="0"><span class="tl-node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg></span><div class="tl-body"><h4><span>Age 13: Chief editor</span></h4><p>I served as Chief Editor of my high school’s newspaper team for three years, until I graduated, writing about topics like mental health, South Asian backgrounds, and poetry. I was also part of a student-led magazine called GirlTalk, where I was both a Staff Writer and a Staff Editor. During the summers, I joined Yale University’s journalism program, where I picked up a lot of skills in reporting and writing. Somewhere between the deadlines and late-night layout fixes, I learned that picking the right headline can take longer than writing the whole article.</p><div class="edits-m" aria-hidden="true"><img class="wide" src="chief-spread.jpg" alt=""><img class="cov" src="chief-cover.jpg" alt=""><span class="cap">my article, "A Shift in Time"</span></div></div></li>
+      <li class="tl-item hasedits" data-st="code" tabindex="0"><span class="tl-node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><div class="tl-body"><h4><span>Age 16: Code Next + Intellect</span></h4><p>I won the Congressional App Challenge for my project Intellect. I was also part of Google Code Next, where I learned more about design and machine learning.</p><div class="edits-m" aria-hidden="true"><img src="code-1.jpg" alt=""><img src="code-2.jpg" alt=""><span class="cap">Google Code Next NYC</span></div></div></li>
+      <li class="tl-item"><span class="tl-node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9h3.5M2.5 15h3.5M18 9h3.5M18 15h3.5"/></svg></span><div class="tl-body"><h4>Current: Computer engineering</h4><p>I’m studying computer engineering at Stony Brook, where I’m learning to build hardware alongside software. On the side, I make my own projects and keep developing myself to become a well-rounded product manager one day.</p></div></li>
+    </ol>
+      </div>
+      <div class="edit-stage" aria-hidden="true">
+        <div class="edit-stack st-kpop">
+          <div class="e e2"><img src="edit-2.jpg" alt=""></div>
+          <div class="e e3"><img src="edit-3.jpg" alt=""></div>
+          <div class="cap">yes, I know I was cringe</div>
+        </div>
+        <div class="edit-stack st-code">
+          <div class="e e6"><img src="code-1.jpg" alt=""></div>
+          <div class="e e7"><img src="code-2.jpg" alt=""></div>
+          <div class="cap">Google Code Next NYC</div>
+        </div>
+        <div class="edit-stack st-news">
+          <div class="e e4"><img src="chief-spread.jpg" alt=""></div>
+          <div class="e e5"><img src="chief-cover.jpg" alt=""></div>
+          <div class="cap">my article, "A Shift in Time"</div>
+        </div>
+      </div>
+    </div>
+    <span id="edits-note" hidden>Hover to see my kpop edits</span>
+    <a class="nextsec" href="#experience"><small>Next</small>Experience<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+
+  <section data-sec="cs-opal" class="cs" data-parent="projects">
+    <a class="cs-back" href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All projects</a>
+    <h2>Opal</h2>
+    <p class="cs-sub">An internship deadline tracker that reminds you before a window closes, now built for every major.</p>
+    <dl class="cs-facts">
+      <div><dt>Role</dt><dd>Solo, from research to launch</dd></div>
+      <div><dt>When</dt><dd>Summer 2026</dd></div>
+      <div><dt>Users</dt><dd>40+ students</dd></div>
+      <div><dt>Built with</dt><dd>JavaScript, Firebase, Node.js, GitHub Actions, Vercel, AI coding tools</dd></div>
+    </dl>
+    <figure class="cs-fig"><img src="opal-landing.jpg" alt="Opal landing page"></figure>
+
+    <h3>The problem</h3>
+    <p>Internship postings were scattered across tabs, sites and group chats, and nothing told me when a window was about to close. I missed applications I was qualified for because I found the deadline too late.</p>
+
+    <h3>Who it is for</h3>
+    <p>I first built Opal for students in tech, because that was the search I knew. During my internship at the International Rescue Committee, coworkers from other majors described the same struggle, so I rebuilt Opal to cover every major and internship type.</p>
+    <div class="cs-stats">
+      <div><b>~5 → 40+</b><span>users after opening Opal to every major</span></div>
+      <div><b>Hourly</b><span>deadline checks that run even when the app is closed</span></div>
+    </div>
+
+    <h3>Decisions I made</h3>
+    <div class="cs-dec">
+      <div><h4>Reminders that find you</h4><p>A tracker you have to open is a tracker you forget. Opal sends desktop push notifications through a service worker and Firebase Cloud Messaging, with scheduled checks on GitHub Actions.</p></div>
+      <div><h4>Suggestions matched to your major</h4><p>Opal pulls live postings from the SimplifyJobs feed, expanding to the Adzuna API for other fields, and filters them by the major on your profile.</p></div>
+      <div><h4>Private by default</h4><p>Applications say a lot about a person. Firestore security rules limit every document to the person who owns it.</p></div>
+      <div><h4>One design system, no UI library</h4><p>I built the dropdowns, searchable comboboxes, date picker, modals and toggles myself so every interaction feels like the same product.</p></div>
+    </div>
+    <figure class="cs-fig"><img src="opal-dashboard.jpg" alt="Opal dashboard with tracked opportunities and deadlines"></figure>
+
+    <h3>What broke, and what I learned</h3>
+    <p>Notifications worked on my laptop and failed in production. Push subscriptions are tied to the site's origin, so device tokens saved during local testing went stale after launch. I also fixed a race between the "stay signed in" redirect and the new account redirect that sent fresh users to the wrong screen. Both taught me to test the whole path a user takes, not only the code I just wrote.</p>
+
+    <h3>What I would do next</h3>
+    <p>Learn which reminders lead to a submitted application, make Opal comfortable on a phone, and let friends share a list when they apply to the same roles.</p>
+    <div class="plinks"><a class="pbtn" href="https://opal-devrita.vercel.app/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Try Opal</a></div>
+  </section>
+
+  <section data-sec="cs-intellect" class="cs" data-parent="projects">
+    <a class="cs-back" href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All projects</a>
+    <h2>Intellect</h2>
+    <p class="cs-sub">A college roadmap for high school students who don't know where the application process starts.</p>
+    <dl class="cs-facts">
+      <div><dt>When</dt><dd>High school</dd></div>
+      <div><dt>Recognition</dt><dd>Congressional App Challenge winner</dd></div>
+      <div><dt>Built with</dt><dd>React, Vite, HTML, CSS</dd></div>
+    </dl>
+    <figure class="cs-fig"><img src="intellect-discussion.jpg" alt="Intellect landing page with discussion boards for AP courses, STEM, humanities and college advice"></figure>
+
+    <h3>The problem</h3>
+    <p>My friends had no idea how to even start applying to college. Programs like the PSAT's scholarship pathway, NYC's Summer Youth Employment Program and Futures and Options were out there, but most students heard about them too late or never.</p>
+
+    <h3>What I built</h3>
+    <div class="cs-dec">
+      <div><h4>A checklist for every grade</h4><p>Freshman year starts with getting to know your teachers. Senior year ends with essays and Early Decision deadlines. Each year is a short list you can clear.</p></div>
+      <div><h4>One place for resources</h4><p>Scholarships, internships and programs, college prep and financial aid, sorted so a student can find the next thing to apply to.</p></div>
+      <div><h4>A profile that remembers</h4><p>Students save scholarships and programs into organizer boxes instead of losing them in bookmarks.</p></div>
+      <div><h4>A friendlier tone</h4><p>The site treats applying like a game, with a lizard mascot in a graduation cap, so a four-year process feels less heavy.</p></div>
+    </div>
+    <figure class="cs-fig"><img src="intellect-home.jpg" alt="Intellect mission statement page with the lizard mascot"></figure>
+    <figure class="cs-fig"><img src="intellect-login.jpg" alt="Intellect login and register form"></figure>
+
+    <h3>What it taught me</h3>
+    <p>Intellect was the first time I started from a person instead of a feature. Every page answers a question a friend had actually asked me.</p>
+    <div class="plinks"><a class="pbtn" href="https://github.com/addritab/Intellect" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a></div>
+  </section>
+
+  <section data-sec="cs-netshield" class="cs" data-parent="projects">
+    <a class="cs-back" href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All projects</a>
+    <h2>Netshield</h2>
+    <p class="cs-sub">A beginner's guide to spotting online scams and building stronger passwords.</p>
+    <dl class="cs-facts">
+      <div><dt>Role</dt><dd>Design, front end, product thinking</dd></div>
+      <div><dt>Team</dt><dd>4 people</dd></div>
+      <div><dt>Program</dt><dd>Kode With Klossy</dd></div>
+      <div><dt>Built with</dt><dd>HTML, CSS, JavaScript</dd></div>
+    </dl>
+    <figure class="cs-fig"><img src="netshield-home.jpg" alt="Netshield landing page"></figure>
+
+    <h3>The problem</h3>
+    <p>Most security advice is written for people who already understand security. Our landing page opened with the reason we built it: weak passwords cause breaches, and very few people can reliably spot a scam email.</p>
+
+    <h3>My part</h3>
+    <p>I designed the site and built parts of the front end. I also looked at it the way a product manager would: if Netshield were a real product, would it change what someone does with the next suspicious email?</p>
+
+    <h3>Decisions we made</h3>
+    <div class="cs-dec">
+      <div><h4>Two topics, done well</h4><p>We kept the site to scams and passwords, the two places beginners get hurt most, instead of covering all of security.</p></div>
+      <div><h4>Show the near-misses</h4><p>The password page puts "weak" next to "still weak", like password and pa$$word1, because the tricks people trust are the real lesson.</p></div>
+    </div>
+    <figure class="cs-fig"><img src="netshield-scams.jpg" alt="Netshield page on how to spot and report internet scams"></figure>
+    <div class="plinks"><a class="pbtn" href="https://github.com/addritab/Netshield" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a></div>
+  </section>
+
+  <section data-sec="cs-notifi" class="cs" data-parent="projects">
+    <a class="cs-back" href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All projects</a>
+    <h2>Notifi</h2>
+    <p class="cs-sub">A focus tracker with three tools and nothing else: a checklist, a lofi player and a Pomodoro timer.</p>
+    <dl class="cs-facts">
+      <div><dt>Role</dt><dd>Design and front end</dd></div>
+      <div><dt>Program</dt><dd>Google Code Next</dd></div>
+      <div><dt>Built with</dt><dd>TypeScript, HTML, CSS</dd></div>
+    </dl>
+    <figure class="cs-fig"><img src="notifi-checklist.jpg" alt="Notifi checklist screen"></figure>
+
+    <h3>The problem</h3>
+    <p>Notion is built for long-term projects, which can be a lot of tool when all you need is to get through today. Notifi takes Notion's simplicity and strips it down to the daily essentials.</p>
+
+    <h3>Decisions we made</h3>
+    <div class="cs-dec">
+      <div><h4>Only three features</h4><p>A checklist for today, music to stay in the zone, and a timer for focused sprints. Anything for long-term planning stayed out.</p></div>
+      <div><h4>Spare on purpose</h4><p>The design removes everything that could pull attention away from the task in front of you.</p></div>
+    </div>
+    <figure class="cs-fig"><img src="notifi-lofi.jpg" alt="Notifi lofi player screen"></figure>
+    <figure class="cs-fig"><img src="notifi-pomodoro.jpg" alt="Notifi Pomodoro timer screen"></figure>
+    <div class="plinks"><a class="pbtn" href="https://github.com/addritab/Notifi" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Source</a></div>
+  </section>
+
+  <section data-sec="experience">
+    <h2>Experience</h2>
+    <div class="list-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9v6"/></svg><h3>Education</h3></div>
+    <ul class="rows">
+      <li class="row"><span class="logo"><img src="logo-sbu.jpg" alt="Stony Brook University logo"></span><div class="what"><b>Stony Brook University</b> <span>/ B.E</span><br><span>Major:</span> <b>Computer Engineering</b></div><div class="when">Grad 2029</div></li>
+    </ul>
+    <div class="list-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><h3>Experiences</h3></div>
+    <ul class="rows">
+      <li class="row"><span class="logo"><img src="logo-mutual.jpg" alt="Mutual of Omaha logo"></span><div class="what"><b>Mutual of Omaha</b> <span>/ Information Technology Intern</span><small>Incoming</small></div><div class="when">Summer 2027</div></li>
+      <li class="row"><span class="logo"><img src="logo-sbu.jpg" alt="Stony Brook University logo"></span><div class="what"><b>Stony Brook Student Affairs</b> <span>/ Web and Digital Marketing Assistant</span><small>Audit and refactor Student Affairs pages for WCAG accessibility, and fix UX friction in navigation and page structure for thousands of students.</small></div><div class="when">Feb 2026 – Now</div></li>
+      <li class="row"><span class="logo"><img src="logo-sbu.jpg" alt="Stony Brook University logo"></span><div class="what"><b>Stony Brook Student Life</b> <span>/ Student Event Coordinator</span><small>Run campus-wide events for up to 200+ students, from budgets and sourcing to promotion and post-event feedback.</small></div><div class="when">Aug 2026 – Now</div></li>
+      <li class="row"><span class="logo"><img src="logo-irc.jpg" alt="International Rescue Committee logo"></span><div class="what"><b>International Rescue Committee</b> <span>/ Digital Engagement Intern</span><small>Analyzed social strategies of 10+ peer organizations, then pitched and wrote content for Instagram and Bluesky.</small></div><div class="when">Jul – Aug 2026</div></li>
+      <li class="row"><span class="logo"><img src="logo-handshake.jpg" alt="Handshake logo"></span><div class="what"><b>Handshake</b> <span>/ AI Training Fellow</span><small>Wrote and evaluated domain-specific prompts to test LLM output for accuracy, clarity and depth.</small></div><div class="when">Dec 2025 – Mar 2026</div></li>
+      <li class="row"><span class="logo"><img src="logo-priority.jpg" alt="Priority Groups logo"></span><div class="what"><b>Priority Groups</b> <span>/ Research and Marketing Intern</span><small>Researched a home care expansion into Rochester and ran social media for the launch.</small></div><div class="when">Jul – Aug 2025</div></li>
+      <li class="row"><span class="logo"><img src="logo-doris.jpg" alt="NYC Department of Records and Information Services logo"></span><div class="what"><b>NYC DORIS</b> <span>/ Application Development Intern</span><small>Application development with PostgreSQL for the city's records department.</small></div><div class="when"></div></li>
+    </ul>
+    <div class="list-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.8 1.5 4.2 4"/></svg><h3>Fellowships &amp; programs</h3></div>
+    <ul class="rows">
+      <li class="row"><span class="logo"><img src="logo-btt.jpg" alt="Break Through Tech logo"></span><div class="what"><b>Break Through Tech</b> <span>/ Cornell AI/ML Fellow</span><small>Selected from 4,300+ applicants for a 12-month AI program with ML coursework, projects and industry mentorship.</small></div><div class="when">Mar 2026 – Now</div></li>
+      <li class="row"><span class="logo"><img src="logo-amazon.jpg" alt="Amazon logo"></span><div class="what"><b>Amazon AI Studio</b> <span>/ Break Through Tech Fellow</span><small>Building an applied machine learning solution to an Amazon industry challenge with a team of fellows.</small></div><div class="when">Aug 2026 – Now</div></li>
+      <li class="row"><span class="logo"><img src="logo-google.jpg" alt="Google logo"></span><div class="what"><b>Google Code Next</b> <span>/ Student Engineer</span><small>iOS development and machine learning with a Google engineer as mentor. Built Notifi as my final project.</small></div><div class="when">Sep 2024 – Jun 2025</div></li>
+    </ul>
+    <a class="nextsec" href="#contact"><small>Next</small>Contact<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+
+  <section data-sec="contact">
+    <h2>Contact</h2>
+    <p class="c-intro">Open to product, design and engineering internships, and always happy to talk about something someone is building.</p>
+    <div class="links">
+      <a href="mailto:addritaside@gmail.com"><small>Email</small>addritaside@gmail.com</a>
+      <a href="mailto:addrita.biswas@stonybrook.edu"><small>School email</small>addrita.biswas@stonybrook.edu</a>
+      <a href="https://www.linkedin.com/in/addrita-biswas-0162a6267" target="_blank" rel="noopener noreferrer"><small>LinkedIn</small>in/addrita-biswas</a>
+      <a href="https://github.com/addritab" target="_blank" rel="noopener noreferrer"><small>GitHub</small>github.com/addritab</a>
+    </div>
+  </section>
+</aside>
+
+<script>
+(function () {
+  /* barcode */
+  (function () {
+    var svg = document.getElementById('barcode'), x = 0, seed = 20290517, html = '';
+    function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    while (x < 240) {
+      var w = rnd() < .45 ? 2 : (rnd() < .6 ? 4 : 7);
+      if (x + w > 240) w = 240 - x;
+      html += '<rect x="' + (x + 2) + '" y="0" width="' + w + '" height="120" fill="#000"/>';
+      x += w + (rnd() < .5 ? 3 : 5);
+    }
+    svg.innerHTML = html;
+  })();
+
+  /* scale to viewport */
+  function fit() {
+    var s = Math.min(1, window.innerHeight / 1020, window.innerWidth / 620);
+    document.documentElement.style.setProperty('--s', s.toFixed(4));
+    var open = document.body.classList.contains('panel-open'), w = window.innerWidth,
+        sec = document.body.getAttribute('data-sec') || '',
+        about = sec === 'about' || sec === 'projects' || sec.indexOf('cs-') === 0,
+        sh = about ? Math.min(450, w * .33) : Math.min(270, w * .2);
+    document.documentElement.style.setProperty('--shift', open && w > 760 ? sh + 'px' : '0px');
+  }
+  window.addEventListener('resize', fit); fit();
+
+  /* pages (hash routes) */
+  var card = document.getElementById('card'), panel = document.getElementById('panel'),
+      secs = panel.querySelectorAll('[data-sec]'), btns = card.querySelectorAll('[data-open]'),
+      closeBtn = document.getElementById('close'), valid = {}, current = '';
+  btns.forEach(function (b) { valid[b.getAttribute('data-open')] = b; });
+  panel.querySelectorAll('[data-parent]').forEach(function (s) { valid[s.getAttribute('data-sec')] = valid[s.getAttribute('data-parent')]; });
+
+  function show(id, focus) {
+    var btn = valid[id];
+    secs.forEach(function (s) {
+      var on = s.getAttribute('data-sec') === id;
+      s.classList.toggle('on', on);
+      var h = s.querySelector('h2'); if (h) h.id = on ? 'panel-title' : '';
+    });
+    btns.forEach(function (b) { b.setAttribute('aria-expanded', String(b === btn)); });
+    document.body.setAttribute('data-sec', id);
+    var top = btn ? btn.getAttribute('data-open') : id;
+    panel.querySelectorAll('.ptabs a').forEach(function (a) { if (a.getAttribute('data-tab') === top) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.body.classList.add('panel-open'); fit();
+    panel.scrollTop = 0; current = id;
+    if (focus) setTimeout(function () { closeBtn.focus(); }, 60);
+  }
+  function hide(focusBtn) {
+    document.body.classList.remove('panel-open'); fit();
+    btns.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    if (focusBtn && valid[current]) valid[current].focus();
+    current = '';
+  }
+  function setHash(h) { try { location.hash = h; } catch (e) {} }
+  function route(focus) {
+    var id = (location.hash || '').replace('#', '');
+    if (valid[id]) show(id, focus); else if (current) hide(false);
+  }
+
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-open');
+      if (current === id || (current && valid[current] === b && id === 'projects' && current.indexOf('cs-') === 0)) { hide(true); setHash(''); }
+      else { show(id, true); setHash(id); }
+    });
+  });
+  closeBtn.addEventListener('click', function () { var c = current; hide(true); setHash(''); });
+
+
+
+
+
+
+  /* age 9: edits appear in the empty right column on hover / focus; tap on touch screens */
+  var stage = document.querySelector('.edit-stage');
+  document.querySelectorAll('.tl-item.hasedits').forEach(function (li) {
+    var k = 'show-' + li.getAttribute('data-st');
+    var on = function () { stage.classList.add(k); }, off = function () { stage.classList.remove(k); };
+    li.addEventListener('mouseenter', on); li.addEventListener('mouseleave', off);
+    li.addEventListener('focus', on); li.addEventListener('blur', off);
+    li.addEventListener('click', function () { li.classList.toggle('tap'); });
+  });
+
+  /* thumbnail screenshots: dots advance to the next screen */
+  document.querySelectorAll('.thumb[data-shots]').forEach(function (t) {
+    var imgs = t.querySelectorAll('.shot'), dots = t.querySelectorAll('.win i'), n = 0;
+    t.querySelector('.win').addEventListener('click', function () {
+      var prev = imgs[n];
+      n = (n + 1) % imgs.length;
+      imgs.forEach(function (im) { im.classList.remove('prev'); });
+      prev.classList.remove('on'); prev.classList.add('prev');
+      imgs[n].classList.remove('prev'); imgs[n].classList.add('on');
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === n); });
+    });
+  });
+  window.addEventListener('hashchange', function () { route(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && current) { hide(true); setHash(''); }
+  });
+  route(false);
+
+  /* card pop: straight at first, pops open after 2 seconds, click to replay */
+  var swing = document.getElementById('swing'), back = swing.querySelector('.back');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var busy = false;
+  var OPEN_BACK = 'translate(74px,-6px) rotate(2.2deg)';
+
+  function pop() {
+    swing.classList.add('open');
+    swing.animate([
+      { transform: 'rotate(0deg)', easing: 'cubic-bezier(.2,.9,.25,1)' },
+      { transform: 'rotate(-6.4deg)', offset: .34, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { transform: 'rotate(-1.9deg)', offset: .64, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { transform: 'rotate(-3.5deg)', offset: .84, easing: 'ease-out' },
+      { transform: 'rotate(-3deg)' }
+    ], { duration: 820 });
+    back.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 0, easing: 'cubic-bezier(.2,.9,.25,1)' },
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1, offset: .08, easing: 'cubic-bezier(.2,.9,.25,1)' },
+      { transform: 'translate(86px,-9px) rotate(3.2deg)', opacity: 1, offset: .5, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { transform: 'translate(70px,-5px) rotate(1.9deg)', opacity: 1, offset: .76, easing: 'ease-out' },
+      { transform: OPEN_BACK, opacity: 1 }
+    ], { duration: 820, delay: 70, fill: 'backwards' });
+  }
+  function replay() {
+    if (busy) return; busy = true;
+    var a = swing.animate([{ transform: 'rotate(-3deg)' }, { transform: 'rotate(0deg)' }],
+                          { duration: 220, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+    var b = back.animate([{ transform: OPEN_BACK, opacity: 1 }, { transform: 'translate(0,0) rotate(0deg)', opacity: 0 }],
+                         { duration: 220, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+    a.onfinish = function () {
+      swing.classList.remove('open'); a.cancel(); b.cancel();
+      setTimeout(function () { pop(); setTimeout(function () { busy = false; }, 900); }, 140);
+    };
+  }
+
+  if (reduce) swing.classList.add('open');
+  else {
+    busy = true;
+    setTimeout(function () { pop(); setTimeout(function () { busy = false; }, 900); }, 2000);
+    card.addEventListener('click', function (e) {
+      if (e.target.closest('.nav')) return;
+      replay();
+    });
+  }
+})();
+</script>
+</body>
+</html>
